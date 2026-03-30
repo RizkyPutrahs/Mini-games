@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎮 GameZone AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pink: #FF6B9D;
+    --yellow: #FFD93D;
+    --cyan: #4ECDC4;
+    --purple: #A855F7;
+    --orange: #FF8C42;
+    --green: #6BCB77;
+    --bg: #0F0A1E;
+    --card: #1A1030;
+    --card2: #221540;
+    --text: #F0E6FF;
+    --muted: #8B7AA8;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 20%, rgba(168,85,247,0.15) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(78,205,196,0.1) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(255,107,157,0.05) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    padding: 40px 20px 30px;
+  }
+
+  .logo {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    background: linear-gradient(135deg, var(--pink), var(--yellow), var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 2px;
+    animation: logoFloat 3s ease-in-out infinite;
+  }
+
+  @keyframes logoFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+
+  .tagline {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin-top: 6px;
+    font-weight: 600;
+  }
+
+  /* Game selector */
+  .game-tabs {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 20px 0 30px;
+  }
+
+  .tab-btn {
+    padding: 10px 22px;
+    border-radius: 50px;
+    border: 2px solid transparent;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--card);
+    color: var(--muted);
+  }
+
+  .tab-btn:hover { transform: translateY(-2px); color: var(--text); }
+  .tab-btn.active-word  { border-color: var(--pink); color: var(--pink); background: rgba(255,107,157,0.1); }
+  .tab-btn.active-snake { border-color: var(--green); color: var(--green); background: rgba(107,203,119,0.1); }
+  .tab-btn.active-memory{ border-color: var(--cyan); color: var(--cyan); background: rgba(78,205,196,0.1); }
+
+  /* Game containers */
+  .game-section { display: none; }
+  .game-section.active { display: block; animation: fadeIn 0.4s ease; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* === TEBAK KATA === */
+  .word-card {
+    background: var(--card);
+    border-radius: 24px;
+    padding: 30px;
+    border: 1px solid rgba(255,107,157,0.2);
+    box-shadow: 0 0 40px rgba(255,107,157,0.05);
+  }
+
+  .word-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+
+  .score-badge {
+    background: linear-gradient(135deg, var(--pink), var(--purple));
+    padding: 8px 18px;
+    border-radius: 50px;
+    font-weight: 800;
+    font-size: 0.9rem;
+  }
+
+  .lives { font-size: 1.4rem; letter-spacing: 4px; }
+
+  .hint-box {
+    background: var(--card2);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255,217,61,0.2);
+  }
+
+  .hint-text {
+    color: var(--yellow);
+    font-weight: 700;
+    font-size: 1rem;
+    text-align: center;
+    line-height: 1.5;
+  }
+
+  .word-display {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 20px 0;
+  }
+
+  .letter-box {
+    width: 46px;
+    height: 56px;
+    border-radius: 12px;
+    border: 2px solid rgba(255,107,157,0.3);
+    background: var(--card2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.6rem;
+    color: var(--pink);
+    transition: all 0.3s;
+  }
+
+  .letter-box.revealed {
+    border-color: var(--pink);
+    background: rgba(255,107,157,0.15);
+    animation: popIn 0.3s cubic-bezier(0.175,0.885,0.32,1.275);
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(0.5); }
+    100% { transform: scale(1); }
+  }
+
+  .keyboard {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 20px;
+  }
+
+  .key-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    border: none;
+    background: var(--card2);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .key-btn:hover:not(:disabled) { background: rgba(255,107,157,0.2); transform: scale(1.05); }
+  .key-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .key-btn.correct { background: rgba(107,203,119,0.3); border-color: var(--green); color: var(--green); }
+  .key-btn.wrong   { background: rgba(255,75,75,0.2); border-color: #FF4B4B; color: #FF4B4B; }
+
+  .word-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    justify-content: center;
+  }
+
+  /* === SNAKE === */
+  .snake-card {
+    background: var(--card);
+    border-radius: 24px;
+    padding: 30px;
+    border: 1px solid rgba(107,203,119,0.2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .snake-info {
+    display: flex;
+    gap: 20px;
+    font-weight: 800;
+  }
+
+  .snake-score { color: var(--green); }
+  .snake-hs { color: var(--yellow); }
+
+  #snakeCanvas {
+    border-radius: 16px;
+    border: 2px solid rgba(107,203,119,0.3);
+    background: #0A1A0F;
+    display: block;
+    max-width: 100%;
+  }
+
+  .snake-controls {
+    display: grid;
+    grid-template-columns: repeat(3, 48px);
+    grid-template-rows: repeat(2, 48px);
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .ctrl-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    border: none;
+    background: var(--card2);
+    color: var(--green);
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: all 0.1s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(107,203,119,0.2);
+  }
+
+  .ctrl-btn:active { transform: scale(0.9); background: rgba(107,203,119,0.2); }
+  .ctrl-up    { grid-column: 2; grid-row: 1; }
+  .ctrl-left  { grid-column: 1; grid-row: 2; }
+  .ctrl-down  { grid-column: 2; grid-row: 2; }
+  .ctrl-right { grid-column: 3; grid-row: 2; }
+
+  /* === MEMORY === */
+  .memory-card-wrapper {
+    background: var(--card);
+    border-radius: 24px;
+    padding: 30px;
+    border: 1px solid rgba(78,205,196,0.2);
+  }
+
+  .memory-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .memory-stat {
+    font-weight: 800;
+    font-size: 0.9rem;
+  }
+
+  .moves-count { color: var(--cyan); }
+  .pairs-count { color: var(--purple); }
+
+  .memory-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    max-width: 420px;
+    margin: 0 auto;
+  }
+
+  .mem-card {
+    aspect-ratio: 1;
+    border-radius: 14px;
+    cursor: pointer;
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.4s;
+  }
+
+  .mem-card.flipped { transform: rotateY(180deg); }
+  .mem-card.matched { transform: rotateY(180deg); }
+  .mem-card.matched .mem-front { border-color: var(--cyan); box-shadow: 0 0 15px rgba(78,205,196,0.4); }
+
+  .mem-front, .mem-back {
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backface-visibility: hidden;
+    font-size: 2rem;
+  }
+
+  .mem-back {
+    background: var(--card2);
+    border: 2px solid rgba(78,205,196,0.15);
+    font-size: 1.5rem;
+    color: var(--muted);
+  }
+
+  .mem-front {
+    background: rgba(78,205,196,0.1);
+    border: 2px solid rgba(78,205,196,0.4);
+    transform: rotateY(180deg);
+  }
+
+  /* Generic buttons */
+  .btn {
+    padding: 12px 28px;
+    border-radius: 50px;
+    border: none;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-pink   { background: linear-gradient(135deg, var(--pink), var(--purple)); color: white; }
+  .btn-green  { background: linear-gradient(135deg, var(--green), var(--cyan)); color: #0F1E0F; }
+  .btn-cyan   { background: linear-gradient(135deg, var(--cyan), var(--purple)); color: white; }
+  .btn-yellow { background: linear-gradient(135deg, var(--yellow), var(--orange)); color: #1A1000; }
+  .btn:hover  { transform: translateY(-3px); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+  .btn:active { transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* Status messages */
+  .status-msg {
+    text-align: center;
+    font-weight: 800;
+    font-size: 1.1rem;
+    padding: 12px;
+    border-radius: 12px;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* AI loader */
+  .ai-loading {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    color: var(--yellow);
+    font-weight: 700;
+    font-size: 0.85rem;
+    justify-content: center;
+  }
+
+  .ai-loading.show { display: flex; }
+
+  .dot-spin {
+    display: flex;
+    gap: 4px;
+  }
+
+  .dot-spin span {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--yellow);
+    animation: dotBounce 0.6s ease-in-out infinite;
+  }
+
+  .dot-spin span:nth-child(2) { animation-delay: 0.1s; }
+  .dot-spin span:nth-child(3) { animation-delay: 0.2s; }
+
+  @keyframes dotBounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-6px); }
+  }
+
+  /* Win/overlay */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15,10,30,0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+
+  .overlay.show { display: flex; }
+
+  .overlay-box {
+    background: var(--card);
+    border-radius: 28px;
+    padding: 40px;
+    text-align: center;
+    max-width: 360px;
+    width: 90%;
+    border: 1px solid rgba(255,255,255,0.1);
+    animation: popIn 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+  }
+
+  .overlay-emoji { font-size: 4rem; margin-bottom: 12px; }
+  .overlay-title { font-family: 'Fredoka One', cursive; font-size: 2rem; margin-bottom: 8px; }
+  .overlay-sub   { color: var(--muted); margin-bottom: 20px; font-weight: 600; }
+  .overlay-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="logo">🎮 GameZone AI</div>
+    <p class="tagline">Powered by AI · Dibuat buat seru-seruan!</p>
+  </header>
+
+  <div class="game-tabs">
+    <button class="tab-btn active-word" onclick="switchGame('word')">✏️ Tebak Kata</button>
+    <button class="tab-btn" onclick="switchGame('snake')">🐍 Snake</button>
+    <button class="tab-btn" onclick="switchGame('memory')">🧠 Memory Card</button>
+  </div>
+
+  <!-- TEBAK KATA -->
+  <div id="wordGame" class="game-section active">
+    <div class="word-card">
+      <div class="word-header">
+        <div class="score-badge">⭐ Skor: <span id="wordScore">0</span></div>
+        <div class="lives" id="livesDisplay">❤️❤️❤️❤️❤️</div>
+      </div>
+
+      <div class="ai-loading" id="wordLoading">
+        <span>✨ AI lagi mikirin soal buat kamu...</span>
+        <div class="dot-spin"><span></span><span></span><span></span></div>
+      </div>
+
+      <div id="wordHint" class="hint-box" style="display:none">
+        <p class="hint-text" id="hintText"></p>
+      </div>
+
+      <div class="word-display" id="wordDisplay"></div>
+
+      <div class="keyboard" id="keyboard"></div>
+
+      <div class="status-msg" id="wordStatus"></div>
+
+      <div class="word-actions">
+        <button class="btn btn-pink" id="startWordBtn" onclick="startWordGame()">✨ Minta Soal AI!</button>
+        <button class="btn btn-yellow" id="nextWordBtn" onclick="startWordGame()" style="display:none">➡️ Soal Berikutnya</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SNAKE -->
+  <div id="snakeGame" class="game-section">
+    <div class="snake-card">
+      <div class="snake-info">
+        <div class="snake-score">Skor: <span id="snakeScore">0</span></div>
+        <div class="snake-hs">Best: <span id="snakeHS">0</span></div>
+      </div>
+      <canvas id="snakeCanvas" width="360" height="360"></canvas>
+      <div class="snake-controls">
+        <button class="ctrl-btn ctrl-up"    onclick="changeDir(0,-1)">▲</button>
+        <button class="ctrl-btn ctrl-left"  onclick="changeDir(-1,0)">◄</button>
+        <button class="ctrl-btn ctrl-down"  onclick="changeDir(0,1)">▼</button>
+        <button class="ctrl-btn ctrl-right" onclick="changeDir(1,0)">►</button>
+      </div>
+      <button class="btn btn-green" id="snakeStartBtn" onclick="startSnake()">▶ Mulai Main!</button>
+    </div>
+  </div>
+
+  <!-- MEMORY -->
+  <div id="memoryGame" class="game-section">
+    <div class="memory-card-wrapper">
+      <div class="memory-info">
+        <div class="memory-stat moves-count">💫 Moves: <span id="moveCount">0</span></div>
+        <div class="memory-stat pairs-count">🎯 Pairs: <span id="pairCount">0</span>/8</div>
+      </div>
+      <div class="ai-loading" id="memLoading">
+        <span>🧠 AI milih emoji yang seru...</span>
+        <div class="dot-spin"><span></span><span></span><span></span></div>
+      </div>
+      <div class="memory-grid" id="memoryGrid"></div>
+      <div style="text-align:center; margin-top:20px;">
+        <button class="btn btn-cyan" onclick="startMemory()">🔀 Main Memory!</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Overlay -->
+<div class="overlay" id="overlay">
+  <div class="overlay-box">
+    <div class="overlay-emoji" id="overlayEmoji"></div>
+    <div class="overlay-title" id="overlayTitle"></div>
+    <div class="overlay-sub" id="overlaySub"></div>
+    <div class="overlay-actions" id="overlayActions"></div>
+  </div>
+</div>
+
+<script>
+// ===================== UTILITIES =====================
+function showOverlay(emoji, title, sub, buttons) {
+  document.getElementById('overlayEmoji').textContent = emoji;
+  document.getElementById('overlayTitle').textContent = title;
+  document.getElementById('overlaySub').textContent = sub;
+  document.getElementById('overlayActions').innerHTML = buttons;
+  document.getElementById('overlay').classList.add('show');
+}
+function hideOverlay() {
+  document.getElementById('overlay').classList.remove('show');
+}
+
+function switchGame(game) {
+  document.querySelectorAll('.game-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.className = 'tab-btn';
+  });
+  document.getElementById(game + 'Game').classList.add('active');
+  const tabMap = { word: 0, snake: 1, memory: 2 };
+  const classMap = { word: 'active-word', snake: 'active-snake', memory: 'active-memory' };
+  document.querySelectorAll('.tab-btn')[tabMap[game]].classList.add(classMap[game]);
+}
+
+async function callClaude(prompt, systemPrompt) {
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      system: systemPrompt,
+      messages: [{ role: "user", content: prompt }]
+    })
+  });
+  const data = await response.json();
+  return data.content[0].text.trim();
+}
+
+// ===================== TEBAK KATA =====================
+let wordAnswer = '';
+let guessedLetters = new Set();
+let livesLeft = 5;
+let wordScore = 0;
+let wordActive = false;
+
+async function startWordGame() {
+  hideOverlay();
+  wordActive = false;
+  guessedLetters.clear();
+  livesLeft = 5;
+
+  document.getElementById('startWordBtn').style.display = 'none';
+  document.getElementById('nextWordBtn').style.display = 'none';
+  document.getElementById('wordHint').style.display = 'none';
+  document.getElementById('wordDisplay').innerHTML = '';
+  document.getElementById('keyboard').innerHTML = '';
+  document.getElementById('wordStatus').textContent = '';
+  document.getElementById('wordLoading').classList.add('show');
+
+  try {
+    const raw = await callClaude(
+      "Buat 1 soal tebak kata dalam bahasa Indonesia. Pilih kata yang menarik, bukan terlalu mudah tapi bukan terlalu susah (5-8 huruf). Berikan clue/hint yang lucu dan sedikit misterius.",
+      `Kamu adalah pembuat soal tebak kata yang seru. 
+Jawab HANYA dalam format JSON ini tanpa teks lain:
+{"word": "KATA", "hint": "Hint lucu di sini"}
+Pastikan word hanya huruf A-Z kapital, tanpa spasi atau tanda baca.`
+    );
+
+    let parsed;
+    try {
+      const clean = raw.replace(/```json|```/g, '').trim();
+      parsed = JSON.parse(clean);
+    } catch {
+      const m = raw.match(/\{.*?\}/s);
+      parsed = m ? JSON.parse(m[0]) : { word: "GEMBIRA", hint: "Perasaan yang kamu rasakan saat main game ini!" };
+    }
+
+    wordAnswer = parsed.word.toUpperCase().replace(/[^A-Z]/g, '');
+    document.getElementById('hintText').textContent = '💡 ' + parsed.hint;
+    document.getElementById('wordHint').style.display = 'flex';
+  } catch {
+    wordAnswer = ['KUCING', 'MANGGA', 'BINTANG', 'LAUTAN', 'PELANGI'][Math.floor(Math.random()*5)];
+    document.getElementById('hintText').textContent = '💡 AI lagi istirahat, tapi soalnya tetap seru!';
+    document.getElementById('wordHint').style.display = 'flex';
+  }
+
+  document.getElementById('wordLoading').classList.remove('show');
+  wordActive = true;
+  renderWordDisplay();
+  renderKeyboard();
+  updateLives();
+}
+
+function renderWordDisplay() {
+  const box = document.getElementById('wordDisplay');
+  box.innerHTML = wordAnswer.split('').map(l => {
+    const revealed = guessedLetters.has(l);
+    return `<div class="letter-box ${revealed ? 'revealed' : ''}">${revealed ? l : ''}</div>`;
+  }).join('');
+}
+
+function renderKeyboard() {
+  const kb = document.getElementById('keyboard');
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(l => {
+    const btn = document.createElement('button');
+    btn.className = 'key-btn';
+    btn.textContent = l;
+    if (guessedLetters.has(l)) {
+      btn.disabled = true;
+      btn.classList.add(wordAnswer.includes(l) ? 'correct' : 'wrong');
+    }
+    btn.onclick = () => guessLetter(l);
+    kb.appendChild(btn);
+  });
+}
+
+function guessLetter(letter) {
+  if (!wordActive || guessedLetters.has(letter)) return;
+  guessedLetters.add(letter);
+
+  // Update key
+  const keys = document.querySelectorAll('.key-btn');
+  keys.forEach(k => {
+    if (k.textContent === letter) {
+      k.disabled = true;
+      k.classList.add(wordAnswer.includes(letter) ? 'correct' : 'wrong');
+    }
+  });
+
+  if (wordAnswer.includes(letter)) {
+    renderWordDisplay();
+    const won = wordAnswer.split('').every(l => guessedLetters.has(l));
+    if (won) {
+      wordScore += 10 * livesLeft;
+      document.getElementById('wordScore').textContent = wordScore;
+      wordActive = false;
+      showOverlay('🎉', 'Benar Banget!', `+${10 * livesLeft} poin! Kata: ${wordAnswer}`,
+        `<button class="btn btn-pink" onclick="startWordGame()">➡️ Soal Berikutnya</button>
+         <button class="btn btn-yellow" onclick="hideOverlay()">📊 Lihat Papan</button>`);
+    }
+  } else {
+    livesLeft--;
+    updateLives();
+    if (livesLeft === 0) {
+      wordActive = false;
+      showOverlay('💀', 'Habis Nyawanya!', `Jawaban: ${wordAnswer}`,
+        `<button class="btn btn-pink" onclick="resetWord()">🔄 Main Lagi</button>`);
+    }
+  }
+}
+
+function updateLives() {
+  document.getElementById('livesDisplay').textContent = '❤️'.repeat(livesLeft) + '🖤'.repeat(5 - livesLeft);
+}
+
+function resetWord() {
+  wordScore = 0;
+  document.getElementById('wordScore').textContent = 0;
+  hideOverlay();
+  startWordGame();
+}
+
+// ===================== SNAKE =====================
+const CELL = 20;
+const COLS = 18;
+const ROWS = 18;
+let snake, dir, nextDir, food, snakeInterval, snakeRunning = false;
+let snakeScore2 = 0, snakeHS = 0;
+
+const canvas = document.getElementById('snakeCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = CELL * COLS;
+canvas.height = CELL * ROWS;
+
+function startSnake() {
+  snake = [{x:9, y:9},{x:8,y:9},{x:7,y:9}];
+  dir = {x:1, y:0};
+  nextDir = {x:1, y:0};
+  snakeScore2 = 0;
+  snakeRunning = true;
+  spawnFood();
+  document.getElementById('snakeStartBtn').textContent = '🔄 Restart';
+  if (snakeInterval) clearInterval(snakeInterval);
+  snakeInterval = setInterval(gameLoop, 130);
+}
+
+function spawnFood() {
+  let pos;
+  do { pos = {x: Math.floor(Math.random()*COLS), y: Math.floor(Math.random()*ROWS)}; }
+  while (snake.some(s => s.x === pos.x && s.y === pos.y));
+  food = pos;
+}
+
+function changeDir(dx, dy) {
+  if (!snakeRunning) return;
+  if (dx !== 0 && dir.x === 0) nextDir = {x:dx, y:0};
+  if (dy !== 0 && dir.y === 0) nextDir = {x:0, y:dy};
+}
+
+document.addEventListener('keydown', e => {
+  const map = { ArrowUp:[0,-1], ArrowDown:[0,1], ArrowLeft:[-1,0], ArrowRight:[1,0] };
+  if (map[e.key]) { e.preventDefault(); const [dx,dy] = map[e.key]; changeDir(dx,dy); }
+});
+
+function gameLoop() {
+  dir = nextDir;
+  const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+
+  if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS ||
+      snake.some(s => s.x === head.x && s.y === head.y)) {
+    snakeRunning = false;
+    clearInterval(snakeInterval);
+    if (snakeScore2 > snakeHS) snakeHS = snakeScore2;
+    document.getElementById('snakeHS').textContent = snakeHS;
+    drawSnake();
+    showOverlay('🐍', 'Game Over!', `Skor: ${snakeScore2} | Best: ${snakeHS}`,
+      `<button class="btn btn-green" onclick="startSnake();hideOverlay()">🔄 Main Lagi</button>`);
+    return;
+  }
+
+  snake.unshift(head);
+  if (head.x === food.x && head.y === food.y) {
+    snakeScore2 += 10;
+    document.getElementById('snakeScore').textContent = snakeScore2;
+    spawnFood();
+  } else { snake.pop(); }
+
+  drawSnake();
+}
+
+function drawSnake() {
+  ctx.fillStyle = '#0A1A0F';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Grid dots
+  ctx.fillStyle = 'rgba(107,203,119,0.05)';
+  for (let x = 0; x < COLS; x++)
+    for (let y = 0; y < ROWS; y++)
+      ctx.fillRect(x*CELL+CELL/2-1, y*CELL+CELL/2-1, 2, 2);
+
+  // Food
+  ctx.font = `${CELL}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🍎', food.x*CELL+CELL/2, food.y*CELL+CELL/2);
+
+  // Snake
+  snake.forEach((s, i) => {
+    const alpha = 1 - (i / snake.length) * 0.5;
+    ctx.fillStyle = i === 0 ? `rgba(107,203,119,${alpha})` : `rgba(78,205,196,${alpha})`;
+    ctx.beginPath();
+    ctx.roundRect(s.x*CELL+2, s.y*CELL+2, CELL-4, CELL-4, 5);
+    ctx.fill();
+  });
+
+  if (!snakeRunning && snake.length > 0) {
+    ctx.fillStyle = 'rgba(15,10,30,0.6)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#6BCB77';
+    ctx.font = 'bold 18px Nunito';
+    ctx.fillText('Tekan Mulai! 🎮', canvas.width/2, canvas.height/2);
+  }
+}
+
+drawSnake();
+
+// ===================== MEMORY =====================
+const EMOJIS_POOL = ['🦊','🐬','🌸','🎸','🍕','🚀','⚡','🎯','🦋','🍦','🎪','🌈','🔮','🎭','🐉','🌺'];
+let memCards = [], memFlipped = [], memMatched = 0, memMoves = 0, memLocked = false;
+let memEmojis = [];
+
+async function startMemory() {
+  document.getElementById('moveCount').textContent = 0;
+  document.getElementById('pairCount').textContent = '0';
+  memMoves = 0; memMatched = 0; memFlipped = []; memLocked = false;
+  document.getElementById('memoryGrid').innerHTML = '';
+  document.getElementById('memLoading').classList.add('show');
+
+  try {
+    const raw = await callClaude(
+      "Pilih 8 emoji yang seru dan beragam untuk game memory card.",
+      `Jawab HANYA dengan JSON array berisi tepat 8 emoji unik. Contoh: ["🦊","🐬","🌸","🎸","🍕","🚀","⚡","🎯"]
+Jangan ada teks lain, hanya JSON array.`
+    );
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const arr = JSON.parse(clean);
+    memEmojis = Array.isArray(arr) && arr.length === 8 ? arr : EMOJIS_POOL.slice(0,8);
+  } catch {
+    memEmojis = EMOJIS_POOL.slice(0,8);
+  }
+
+  document.getElementById('memLoading').classList.remove('show');
+
+  const pairs = [...memEmojis, ...memEmojis];
+  // Shuffle
+  for (let i = pairs.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i+1));
+    [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
+  }
+
+  const grid = document.getElementById('memoryGrid');
+  memCards = [];
+  pairs.forEach((emoji, i) => {
+    const card = document.createElement('div');
+    card.className = 'mem-card';
+    card.dataset.emoji = emoji;
+    card.dataset.index = i;
+    card.innerHTML = `<div class="mem-back">❓</div><div class="mem-front">${emoji}</div>`;
+    card.addEventListener('click', () => flipCard(card));
+    grid.appendChild(card);
+    memCards.push(card);
+  });
+}
+
+function flipCard(card) {
+  if (memLocked || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+  card.classList.add('flipped');
+  memFlipped.push(card);
+
+  if (memFlipped.length === 2) {
+    memMoves++;
+    document.getElementById('moveCount').textContent = memMoves;
+    memLocked = true;
+
+    if (memFlipped[0].dataset.emoji === memFlipped[1].dataset.emoji) {
+      memFlipped.forEach(c => c.classList.add('matched'));
+      memFlipped = [];
+      memLocked = false;
+      memMatched++;
+      document.getElementById('pairCount').textContent = memMatched;
+      if (memMatched === 8) {
+        setTimeout(() => showOverlay('🏆', 'Kamu Menang!', `${memMoves} moves! Luar biasa!`,
+          `<button class="btn btn-cyan" onclick="startMemory();hideOverlay()">🔀 Main Lagi</button>`), 400);
+      }
+    } else {
+      setTimeout(() => {
+        memFlipped.forEach(c => c.classList.remove('flipped'));
+        memFlipped = [];
+        memLocked = false;
+      }, 900);
+    }
+  }
+}
+</script>
+</body>
+</html>
